@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nature-Inspired Growth Strategy</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --soil: #1a120b;
+    --bark: #2d1f14;
+    --moss: #3b4a2f;
+    --fern: #4e6b3a;
+    --leaf: #7daa57;
+    --light-leaf: #a8c880;
+    --sun: #e9c46a;
+    --petal: #f4a261;
+    --cream: #f5efe6;
+    --fog: #e8dfd0;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background-color: var(--soil);
+    color: var(--cream);
+    font-family: 'DM Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* === NOISE TEXTURE OVERLAY === */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.05'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.4;
+  }
+
+  /* === HERO === */
+  .hero {
+    position: relative;
+    text-align: center;
+    padding: 80px 24px 60px;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(ellipse 80% 60% at 50% 100%, rgba(78,107,58,0.35) 0%, transparent 70%);
+    z-index: 0;
+  }
+
+  /* Animated roots */
+  .roots-svg {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 600px;
+    opacity: 0.18;
+    z-index: 0;
+  }
+
+  .root-path {
+    stroke: var(--leaf);
+    stroke-width: 1.5;
+    fill: none;
+    stroke-dasharray: 800;
+    stroke-dashoffset: 800;
+    animation: growRoot 3s ease-out forwards;
+  }
+  .root-path:nth-child(2) { animation-delay: 0.3s; }
+  .root-path:nth-child(3) { animation-delay: 0.6s; }
+  .root-path:nth-child(4) { animation-delay: 0.9s; }
+  .root-path:nth-child(5) { animation-delay: 1.1s; }
+
+  @keyframes growRoot {
+    to { stroke-dashoffset: 0; }
+  }
+
+  .hero-content { position: relative; z-index: 1; }
+
+  .eyebrow {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--leaf);
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s ease forwards;
+  }
+
+  .hero-title {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(38px, 7vw, 72px);
+    line-height: 1.1;
+    color: var(--cream);
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s ease forwards;
+  }
+
+  .hero-title em {
+    font-style: italic;
+    color: var(--light-leaf);
+  }
+
+  .hero-sub {
+    font-size: 13px;
+    color: var(--fog);
+    opacity: 0;
+    max-width: 520px;
+    margin: 0 auto 40px;
+    line-height: 1.7;
+    animation: fadeUp 0.8s 0.6s ease forwards;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === LAYOUT === */
+  .container {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* === TABS === */
+  .tab-bar {
+    display: flex;
+    gap: 4px;
+    background: rgba(255,255,255,0.05);
+    border-radius: 8px;
+    padding: 4px;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    flex: 1;
+    min-width: 140px;
+    background: none;
+    border: none;
+    color: var(--fog);
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    white-space: nowrap;
+  }
+
+  .tab-btn:hover {
+    background: rgba(125,170,87,0.1);
+    color: var(--light-leaf);
+  }
+
+  .tab-btn.active {
+    background: var(--moss);
+    color: var(--sun);
+  }
+
+  .tab-icon { font-size: 16px; }
+
+  /* === PANELS === */
+  .panel { display: none; animation: panelIn 0.4s ease; }
+  .panel.active { display: block; }
+
+  @keyframes panelIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* === STRATEGY CARDS === */
+  .strategy-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 20px;
+  }
+
+  .strategy-card {
+    background: linear-gradient(135deg, var(--bark) 0%, rgba(45,31,20,0.6) 100%);
+    border: 1px solid rgba(125,170,87,0.15);
+    border-radius: 12px;
+    padding: 28px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s, transform 0.3s;
+    cursor: pointer;
+  }
+
+  .strategy-card::before {
+    content: '';
+    position: absolute;
+    top: -40px; right: -40px;
+    width: 120px; height: 120px;
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--card-accent, rgba(125,170,87,0.15)) 0%, transparent 70%);
+    transition: transform 0.4s;
+  }
+
+  .strategy-card:hover {
+    border-color: rgba(125,170,87,0.45);
+    transform: translateY(-3px);
+  }
+
+  .strategy-card:hover::before { transform: scale(1.4); }
+
+  .card-nature-icon {
+    font-size: 36px;
+    margin-bottom: 16px;
+    display: block;
+    line-height: 1;
+  }
+
+  .card-nature-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--leaf);
+    margin-bottom: 8px;
+  }
+
+  .card-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    color: var(--cream);
+    margin-bottom: 12px;
+    line-height: 1.3;
+  }
+
+  .card-desc {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--fog);
+  }
+
+  .card-actions {
+    margin-top: 20px;
+    padding-top: 16px;
+    border-top: 1px solid rgba(125,170,87,0.12);
+  }
+
+  .card-actions-label {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--sun);
+    margin-bottom: 10px;
+  }
+
+  .action-list {
+    list-style: none;
+  }
+
+  .action-list li {
+    font-size: 11px;
+    color: var(--fog);
+    padding: 5px 0;
+    padding-left: 16px;
+    position: relative;
+    line-height: 1.5;
+  }
+
+  .action-list li::before {
+    content: '→';
+    position: absolute;
+    left: 0;
+    color: var(--leaf);
+  }
+
+  /* === PHASES TIMELINE === */
+  .phase-timeline {
+    position: relative;
+    padding-left: 40px;
+  }
+
+  .phase-timeline::before {
+    content: '';
+    position: absolute;
+    left: 12px;
+    top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--leaf), var(--sun), var(--petal));
+    border-radius: 2px;
+  }
+
+  .phase-item {
+    position: relative;
+    margin-bottom: 36px;
+    opacity: 0;
+    transform: translateX(-10px);
+    transition: opacity 0.5s, transform 0.5s;
+  }
+
+  .phase-item.visible {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .phase-dot {
+    position: absolute;
+    left: -34px;
+    top: 4px;
+    width: 16px; height: 16px;
+    border-radius: 50%;
+    background: var(--leaf);
+    border: 2px solid var(--soil);
+    box-shadow: 0 0 0 3px rgba(125,170,87,0.3);
+    z-index: 1;
+  }
+
+  .phase-season {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--sun);
+    margin-bottom: 6px;
+  }
+
+  .phase-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+
+  .phase-desc {
+    font-size: 12px;
+    line-height: 1.8;
+    color: var(--fog);
+    max-width: 640px;
+  }
+
+  .phase-metrics {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .metric-badge {
+    background: rgba(125,170,87,0.1);
+    border: 1px solid rgba(125,170,87,0.2);
+    border-radius: 20px;
+    padding: 4px 12px;
+    font-size: 11px;
+    color: var(--light-leaf);
+  }
+
+  /* === PRINCIPLES === */
+  .principles-wrap {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+  }
+
+  .principle-card {
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+    padding: 22px;
+    transition: background 0.3s, border-color 0.3s;
+  }
+
+  .principle-card:hover {
+    background: rgba(125,170,87,0.06);
+    border-color: rgba(125,170,87,0.25);
+  }
+
+  .principle-icon { font-size: 28px; margin-bottom: 12px; }
+
+  .principle-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    color: var(--cream);
+    margin-bottom: 8px;
+  }
+
+  .principle-text {
+    font-size: 11px;
+    line-height: 1.7;
+    color: var(--fog);
+  }
+
+  /* === SECTION HEADERS === */
+  .section-header {
+    margin-bottom: 28px;
+  }
+
+  .section-tag {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--leaf);
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 28px;
+    color: var(--cream);
+    line-height: 1.2;
+  }
+
+  .section-title em { font-style: italic; color: var(--light-leaf); }
+
+  /* === CHECKLIST === */
+  .checklist-wrap { display: grid; gap: 12px; }
+
+  .check-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    padding: 16px 18px;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+
+  .check-item:hover { background: rgba(125,170,87,0.05); }
+  .check-item.checked { border-color: rgba(125,170,87,0.3); background: rgba(125,170,87,0.07); }
+
+  .check-box {
+    width: 20px; height: 20px;
+    min-width: 20px;
+    border: 2px solid rgba(125,170,87,0.4);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    transition: all 0.2s;
+    margin-top: 1px;
+  }
+
+  .check-item.checked .check-box {
+    background: var(--leaf);
+    border-color: var(--leaf);
+    color: var(--soil);
+  }
+
+  .check-text {
+    flex: 1;
+  }
+
+  .check-title {
+    font-size: 13px;
+    color: var(--cream);
+    margin-bottom: 4px;
+  }
+
+  .check-sub {
+    font-size: 11px;
+    color: var(--fog);
+    line-height: 1.5;
+  }
+
+  .progress-bar-wrap {
+    background: rgba(255,255,255,0.05);
+    border-radius: 20px;
+    height: 4px;
+    margin-top: 20px;
+    overflow: hidden;
+    margin-bottom: 8px;
+  }
+
+  .progress-bar {
+    height: 100%;
+    background: linear-gradient(to right, var(--leaf), var(--sun));
+    border-radius: 20px;
+    transition: width 0.4s ease;
+    width: 0%;
+  }
+
+  .progress-label {
+    font-size: 11px;
+    color: var(--leaf);
+    text-align: right;
+  }
+
+  /* === QUOTE DIVIDER === */
+  .nature-quote {
+    text-align: center;
+    padding: 40px 24px;
+    border-top: 1px solid rgba(125,170,87,0.1);
+    border-bottom: 1px solid rgba(125,170,87,0.1);
+    margin: 40px 0;
+  }
+
+  .quote-text {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(16px, 3vw, 22px);
+    font-style: italic;
+    color: var(--fog);
+    max-width: 600px;
+    margin: 0 auto 12px;
+    line-height: 1.6;
+  }
+
+  .quote-attr {
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--leaf);
+    text-transform: uppercase;
+  }
+</style>
+</head>
+<body>
+
+<!-- HERO -->
+<div class="hero">
+  <div class="hero-bg"></div>
+
+  <!-- Animated roots SVG -->
+  <svg class="roots-svg" viewBox="0 0 600 200">
+    <path class="root-path" d="M300,0 C300,40 260,60 240,90 C220,120 180,130 150,160 C130,180 110,195 80,200"/>
+    <path class="root-path" d="M300,0 C300,40 330,55 345,85 C360,115 390,125 410,155 C425,175 440,190 470,200"/>
+    <path class="root-path" d="M300,0 C300,50 280,75 270,110 C260,140 250,170 240,200"/>
+    <path class="root-path" d="M300,0 C300,50 315,75 325,105 C335,135 345,165 355,200"/>
+    <path class="root-path" d="M300,0 C300,30 300,80 300,130 C300,160 300,180 300,200"/>
+  </svg>
+
+  <div class="hero-content">
+    <div class="eyebrow">🌿 Biomimicry Strategy Framework</div>
+    <h1 class="hero-title">Grow Like<br><em>Nature Intended</em></h1>
+    <p class="hero-sub">A startup growth strategy drawn from 3.8 billion years of evolutionary wisdom — resilient, adaptive, and built to scale.</p>
+  </div>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="container">
+
+  <!-- TAB BAR -->
+  <div class="tab-bar" role="tablist">
+    <button class="tab-btn active" onclick="switchTab('strategies')" data-tab="strategies">
+      <span class="tab-icon">🌳</span> Core Strategies
+    </button>
+    <button class="tab-btn" onclick="switchTab('phases')" data-tab="phases">
+      <span class="tab-icon">🌱</span> Growth Phases
+    </button>
+    <button class="tab-btn" onclick="switchTab('principles')" data-tab="principles">
+      <span class="tab-icon">🍃</span> Laws of Nature
+    </button>
+    <button class="tab-btn" onclick="switchTab('checklist')" data-tab="checklist">
+      <span class="tab-icon">✓</span> Action Checklist
+    </button>
+  </div>
+
+  <!-- PANEL: STRATEGIES -->
+  <div class="panel active" id="panel-strategies">
+    <div class="section-header">
+      <div class="section-tag">// Pattern 01–05</div>
+      <h2 class="section-title">Five Nature-Derived<br><em>Growth Strategies</em></h2>
+    </div>
+
+    <div class="strategy-grid">
+
+      <div class="strategy-card" style="--card-accent: rgba(125,170,87,0.2)">
+        <span class="card-nature-icon">🌲</span>
+        <div class="card-nature-label">Inspired by: Forest Canopy</div>
+        <h3 class="card-title">The Canopy Effect</h3>
+        <p class="card-desc">Dominate the light in your niche before spreading wide. Tall trees grow upward first — establishing vertical presence before horizontal expansion — ensuring they capture resources before competitors can block them.</p>
+        <div class="card-actions">
+          <div class="card-actions-label">Startup Application</div>
+          <ul class="action-list">
+            <li>Go deep on one ICP before expanding to adjacent markets</li>
+            <li>Become the undeniable leader in a narrow vertical first</li>
+            <li>Use that reputation as a "canopy" to shade out late entrants</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="strategy-card" style="--card-accent: rgba(233,196,106,0.15)">
+        <span class="card-nature-icon">🍄</span>
+        <div class="card-nature-label">Inspired by: Mycorrhizal Networks</div>
+        <h3 class="card-title">The Underground Network</h3>
+        <p class="card-desc">Fungi connect trees through invisible root networks, sharing nutrients across the forest. This is ecosystem-powered growth: partnerships, integrations, and platforms that create mutual value.</p>
+        <div class="card-actions">
+          <div class="card-actions-label">Startup Application</div>
+          <ul class="action-list">
+            <li>Build an API / platform layer that others can plug into</li>
+            <li>Create a referral or affiliate ecosystem, not just a sales team</li>
+            <li>Form strategic alliances that feed each other's growth</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="strategy-card" style="--card-accent: rgba(244,162,97,0.15)">
+        <span class="card-nature-icon">🌻</span>
+        <div class="card-nature-label">Inspired by: Heliotropism</div>
+        <h3 class="card-title">Turn Toward the Light</h3>
+        <p class="card-desc">Sunflowers track the sun daily, maximizing energy intake. High-growth startups move resources toward what's working — ruthlessly reallocating toward the highest-signal channels and customers.</p>
+        <div class="card-actions">
+          <div class="card-actions-label">Startup Application</div>
+          <ul class="action-list">
+            <li>Run weekly "where did growth actually come from?" reviews</li>
+            <li>Double-down on the acquisition channel showing best LTV:CAC</li>
+            <li>Kill the B+ initiatives; feed only the A+ ones</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="strategy-card" style="--card-accent: rgba(168,200,128,0.15)">
+        <span class="card-nature-icon">🐝</span>
+        <div class="card-nature-label">Inspired by: Pollination</div>
+        <h3 class="card-title">Cross-Pollination</h3>
+        <p class="card-desc">Bees transfer pollen as a side effect of seeking nectar, enabling biodiversity. Your product should grow as a byproduct of user behavior — viral loops where each user's action naturally brings the next one in.</p>
+        <div class="card-actions">
+          <div class="card-actions-label">Startup Application</div>
+          <ul class="action-list">
+            <li>Design sharing and collaboration into the core product flow</li>
+            <li>Make the product visible when used (e.g. "Powered by X")</li>
+            <li>Identify cross-industry customers who carry your brand elsewhere</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="strategy-card" style="--card-accent: rgba(125,170,87,0.12)">
+        <span class="card-nature-icon">🌊</span>
+        <div class="card-nature-label">Inspired by: River Deltas</div>
+        <h3 class="card-title">Delta Expansion</h3>
+        <p class="card-desc">Rivers form deltas by splitting into many channels as they reach flat terrain — no single path dominates. In mature growth phases, distribute across multiple revenue streams so no single channel creates fragility.</p>
+        <div class="card-actions">
+          <div class="card-actions-label">Startup Application</div>
+          <ul class="action-list">
+            <li>After nailing one channel, open 2–3 complementary ones</li>
+            <li>Diversify by geography, customer segment, or product line</li>
+            <li>Ensure no single channel exceeds 60% of total revenue</li>
+          </ul>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANEL: PHASES -->
+  <div class="panel" id="panel-phases">
+    <div class="section-header">
+      <div class="section-tag">// Seasonal Cycle</div>
+      <h2 class="section-title">Grow Through<br><em>Nature's Seasons</em></h2>
+    </div>
+
+    <div class="phase-timeline" id="phaseTimeline">
+
+      <div class="phase-item">
+        <div class="phase-dot" style="background: #7daa57"></div>
+        <div class="phase-season">🌱 Spring — Months 1–6</div>
+        <h3 class="phase-title">Germination: Find the Fertile Soil</h3>
+        <p class="phase-desc">Seeds don't sprout everywhere — they find the right conditions. In this phase, obsess over problem-solution fit. Talk to 50+ potential customers. Identify the exact soil (niche + pain + timing) where you can sprout fast before competition takes notice.</p>
+        <div class="phase-metrics">
+          <span class="metric-badge">🎯 50+ customer interviews</span>
+          <span class="metric-badge">🔬 3 core pain points validated</span>
+          <span class="metric-badge">📍 1 beachhead market defined</span>
+        </div>
+      </div>
+
+      <div class="phase-item">
+        <div class="phase-dot" style="background: #a8c880"></div>
+        <div class="phase-season">☀️ Early Summer — Months 6–18</div>
+        <h3 class="phase-title">First Growth: Shoot for the Canopy</h3>
+        <p class="phase-desc">Young trees grow tall fast to compete for light before they spread wide. Prioritize speed and vertical momentum. Find your single best acquisition channel. Build the minimal product that solves the core pain. Grow retention metrics before acquisition metrics.</p>
+        <div class="phase-metrics">
+          <span class="metric-badge">🚀 1 repeatable growth channel</span>
+          <span class="metric-badge">📈 MoM growth >15%</span>
+          <span class="metric-badge">💚 NPS >40</span>
+        </div>
+      </div>
+
+      <div class="phase-item">
+        <div class="phase-dot" style="background: #e9c46a"></div>
+        <div class="phase-season">🌞 Peak Summer — Months 18–36</div>
+        <h3 class="phase-title">Canopy: Establish Dominance</h3>
+        <p class="phase-desc">Full foliage, maximum photosynthesis. Pour resources into scaling the engine you've built. Build brand moats (like a tree's bark — protection against external forces). Start laying your mycorrhizal network: partnerships, integrations, and ecosystem relationships that compound over time.</p>
+        <div class="phase-metrics">
+          <span class="metric-badge">💰 Positive unit economics</span>
+          <span class="metric-badge">🤝 3+ active partnerships</span>
+          <span class="metric-badge">🏆 Category recognition</span>
+        </div>
+      </div>
+
+      <div class="phase-item">
+        <div class="phase-dot" style="background: #f4a261"></div>
+        <div class="phase-season">🍂 Autumn — Year 3+</div>
+        <h3 class="phase-title">Seeding: Spread Beyond the Forest</h3>
+        <p class="phase-desc">Mature trees produce seeds that travel far — wind, animals, water. Expand into adjacent markets, launch new products, enter new geographies. Your established root system (brand, team, cash, customer trust) is your platform for seeding new growth vectors.</p>
+        <div class="phase-metrics">
+          <span class="metric-badge">🌍 2+ market expansions</span>
+          <span class="metric-badge">🌳 Product line diversification</span>
+          <span class="metric-badge">🔄 Self-sustaining growth loops</span>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- PANEL: PRINCIPLES -->
+  <div class="panel" id="panel-principles">
+    <div class="section-header">
+      <div class="section-tag">// Universal Laws</div>
+      <h2 class="section-title">Nature's Laws<br><em>Applied to Business</em></h2>
+    </div>
+
+    <div class="nature-quote">
+      <p class="quote-text">"Look deep into nature, and then you will understand everything better."</p>
+      <div class="quote-attr">— Albert Einstein</div>
+    </div>
+
+    <div class="principles-wrap">
+      <div class="principle-card">
+        <div class="principle-icon">🔄</div>
+        <h3 class="principle-name">Feedback Loops</h3>
+        <p class="principle-text">Ecosystems self-regulate through constant feedback. Build tight loops: measure weekly, adjust quickly, avoid long strategy cycles that miss the moment.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-icon">🌿</div>
+        <h3 class="principle-name">Redundancy</h3>
+        <p class="principle-text">Forests survive fire because biodiversity provides fallbacks. Build redundancy into your acquisition channels, team skills, and revenue streams.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-icon">🦎</div>
+        <h3 class="principle-name">Adaptation</h3>
+        <p class="principle-text">Species that survive aren't the strongest — they're the most adaptable. Embed a culture of rapid experimentation. Reward pivots based on evidence.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-icon">🌾</div>
+        <h3 class="principle-name">Nutrient Cycling</h3>
+        <p class="principle-text">Nothing is wasted in nature. Customer churn, failed campaigns, and bad hires all contain nutrients. Build retrospective processes that convert failure into fuel.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-icon">🐚</div>
+        <h3 class="principle-name">Fibonacci Growth</h3>
+        <p class="principle-text">Nature grows in ratios, not leaps. Sustainable startup growth compounds — 10% monthly beats one 300% quarter followed by decline.</p>
+      </div>
+      <div class="principle-card">
+        <div class="principle-icon">🌙</div>
+        <h3 class="principle-name">Rest Cycles</h3>
+        <p class="principle-text">Even forests have winters. Schedule deliberate consolidation phases where the team recovers, systems are strengthened, and strategy is refined before the next sprint.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: CHECKLIST -->
+  <div class="panel" id="panel-checklist">
+    <div class="section-header">
+      <div class="section-tag">// Your Growth Seedlist</div>
+      <h2 class="section-title">90-Day<br><em>Growth Actions</em></h2>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <div class="progress-label" id="progressLabel">0 / 10 complete</div>
+
+    <div class="checklist-wrap" style="margin-top: 20px" id="checklistWrap">
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🌱 Define your beachhead market</div>
+          <div class="check-sub">Identify the single, specific niche where you can become the dominant solution. Write it in one sentence.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🎙️ Conduct 20+ customer discovery interviews</div>
+          <div class="check-sub">Map the exact "pain terrain" — understand what problem customers wake up thinking about.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🌲 Identify your canopy advantage</div>
+          <div class="check-sub">What makes you 10× better than alternatives for your beachhead customer? Document your moat.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🐝 Design one viral / sharing loop into the product</div>
+          <div class="check-sub">Add one feature where user activity naturally invites new users (collaboration, sharing, co-creation).</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🌻 Run channel experiments across 3+ acquisition sources</div>
+          <div class="check-sub">Test SEO, paid, partnerships, community, outbound. Allocate 80% of budget to the winner after 30 days.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🍄 Map 5 potential partnership / integration opportunities</div>
+          <div class="check-sub">Identify the "adjacent trees" in your ecosystem. Which companies serve your customer before or after you?</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">📊 Establish your core growth metric (North Star)</div>
+          <div class="check-sub">Pick one metric that best represents customer value delivered. All teams align to this single number.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🔄 Build a weekly growth retrospective cadence</div>
+          <div class="check-sub">Every week: what worked, what didn't, what do we double-down on? Keep it under 30 minutes.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🌊 Draft a 12-month delta expansion plan</div>
+          <div class="check-sub">After nailing your core market, identify 2 adjacent segments or geographies for phase-two expansion.</div>
+        </div>
+      </div>
+
+      <div class="check-item" onclick="toggleCheck(this)">
+        <div class="check-box">✓</div>
+        <div class="check-text">
+          <div class="check-title">🍂 Schedule a quarterly "rest & consolidation" sprint</div>
+          <div class="check-sub">Block one week per quarter for team recovery, tech debt, and strategy refinement. Growth needs rest.</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div><!-- /container -->
+
+<script>
+  // === TAB SWITCHING ===
+  function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+    document.getElementById(`panel-${tab}`).classList.add('active');
+
+    if (tab === 'phases') {
+      setTimeout(animatePhases, 100);
+    }
+  }
+
+  // === PHASE ANIMATION ===
+  function animatePhases() {
+    const items = document.querySelectorAll('.phase-item');
+    items.forEach((item, i) => {
+      setTimeout(() => item.classList.add('visible'), i * 150);
+    });
+  }
+
+  // Trigger on load if phases tab is default
+  // (not needed since strategies is default)
+
+  // === CHECKLIST ===
+  function toggleCheck(item) {
+    item.classList.toggle('checked');
+    updateProgress();
+  }
+
+  function updateProgress() {
+    const items = document.querySelectorAll('.check-item');
+    const checked = document.querySelectorAll('.check-item.checked').length;
+    const pct = Math.round((checked / items.length) * 100);
+    document.getElementById('progressBar').style.width = pct + '%';
+    document.getElementById('progressLabel').textContent = `${checked} / ${items.length} complete`;
+  }
+
+  // === INIT PHASE ITEMS ===
+  // Trigger scroll-like animation when phases panel opens
+  document.querySelector('[data-tab="phases"]').addEventListener('click', () => {
+    setTimeout(animatePhases, 200);
+  });
+</script>
+
+</body>
+</html>
